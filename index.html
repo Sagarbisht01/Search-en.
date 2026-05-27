@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SYNAPSE — Intelligent Search</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Space+Grotesk:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+
+:root{
+  --bg:#04060f;
+  --bg2:#080c1a;
+  --surf:#0e1222;
+  --surf2:#141829;
+  --surf3:#1a1f33;
+  --border:rgba(255,255,255,0.05);
+  --border2:rgba(255,255,255,0.09);
+  --borderf:rgba(99,160,255,0.4);
+  --t1:#dde4f5;
+  --t2:#6b7a9e;
+  --t3:#2e3654;
+  --a1:#5b9fff;
+  --a2:#b78cff;
+  --a3:#3dd68c;
+  --a4:#ff7c5b;
+  --glow:rgba(91,159,255,0.15);
+  --drop:#080c1a;
+  --shad:0 24px 64px rgba(0,0,0,0.8),0 0 0 1px rgba(91,159,255,0.15);
+  --r:16px;
+  --ct:#5b9fff;--ctb:rgba(91,159,255,0.1);
+  --cm:#b78cff;--cmb:rgba(183,140,255,0.1);
+  --cs:#fbbf24;--csb:rgba(251,191,36,0.1);
+  --cl:#f472b6;--clb:rgba(244,114,182,0.1);
+  --ca:#3dd68c;--cab:rgba(61,214,140,0.1);
+  --cg:#94a3b8;--cgb:rgba(148,163,184,0.08);
+}
+[data-theme="light"]{
+  --bg:#f2f5fc;--bg2:#e8edf8;--surf:#fff;--surf2:#f4f7fd;--surf3:#eaeff8;
+  --border:rgba(0,0,0,0.06);--border2:rgba(0,0,0,0.11);--borderf:rgba(37,99,235,0.35);
+  --t1:#080f24;--t2:#3d4e70;--t3:#8fa2c5;
+  --a1:#2563eb;--a2:#7c3aed;--a3:#059669;--a4:#dc4e2c;
+  --glow:rgba(37,99,235,0.1);--drop:#fff;
+  --shad:0 16px 48px rgba(0,0,0,0.12),0 0 0 1px rgba(37,99,235,0.12);
+  --ct:#1d4ed8;--ctb:rgba(29,78,216,0.08);
+  --cm:#6d28d9;--cmb:rgba(109,40,217,0.08);
+  --cs:#b45309;--csb:rgba(180,83,9,0.08);
+  --cl:#be185d;--clb:rgba(190,24,93,0.08);
+  --ca:#065f46;--cab:rgba(6,95,70,0.08);
+  --cg:#475569;--cgb:rgba(71,85,105,0.07);
+}
+
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--t1);min-height:100vh;overflow-x:hidden;transition:background .3s,color .3s}
+
+/* ── LOADER ──────────────────────────────────────── */
+#loader{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;transition:opacity .6s,transform .6s}
+#loader.out{opacity:0;pointer-events:none;transform:scale(1.04)}
+.ldr-logo{position:relative;width:90px;height:90px;margin-bottom:40px}
+.ldr-s{font-family:'Clash Display',sans-serif;font-size:3.2rem;font-weight:700;color:var(--a1);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;animation:ldrPulse 1.8s ease-in-out infinite}
+.ldr-ring{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:var(--a1);border-right-color:var(--a2);animation:ldrSpin 1.2s linear infinite}
+.ldr-ring2{position:absolute;inset:8px;border-radius:50%;border:1.5px solid transparent;border-bottom-color:var(--a3);animation:ldrSpin 2s linear infinite reverse}
+@keyframes ldrSpin{to{transform:rotate(360deg)}}
+@keyframes ldrPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.7;transform:scale(.95)}}
+.ldr-bar-wrap{width:200px;height:2px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden;margin-bottom:16px}
+.ldr-bar{height:100%;width:0;background:linear-gradient(90deg,var(--a1),var(--a2),var(--a3));border-radius:99px;transition:width .35s cubic-bezier(.4,0,.2,1);background-size:300% 100%;animation:barShift 1.5s linear infinite}
+@keyframes barShift{0%{background-position:0%}100%{background-position:300%}}
+.ldr-msg{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--t3);letter-spacing:.04em;min-height:1.1em;transition:opacity .25s}
+
+/* ── BACKGROUND ──────────────────────────────────── */
+.bg-wrap{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#particleCanvas{position:absolute;inset:0;width:100%;height:100%}
+.orb{position:absolute;border-radius:50%;filter:blur(120px);pointer-events:none;animation:orbDrift 24s ease-in-out infinite alternate}
+.orb-a{width:600px;height:600px;background:#0d2670;top:-200px;left:-200px;opacity:.2;animation-duration:20s}
+.orb-b{width:450px;height:450px;background:#2d0a6e;bottom:-100px;right:-150px;opacity:.18;animation-duration:17s;animation-delay:-9s}
+.orb-c{width:300px;height:300px;background:#062e50;top:45%;left:50%;opacity:.15;animation-duration:26s;animation-delay:-13s}
+[data-theme="light"] .orb-a{background:#bfdbfe;opacity:.5}
+[data-theme="light"] .orb-b{background:#ddd6fe;opacity:.45}
+[data-theme="light"] .orb-c{background:#a7f3d0;opacity:.4}
+@keyframes orbDrift{from{transform:translate(0,0) scale(1)}to{transform:translate(60px,40px) scale(1.15)}}
+.grid-bg{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:52px 52px}
+
+/* ── TOPBAR ──────────────────────────────────────── */
+#topbar{position:fixed;top:0;left:0;right:0;z-index:100;height:58px;display:flex;align-items:center;padding:0 24px;gap:14px;background:rgba(4,6,15,.78);border-bottom:1px solid var(--border);backdrop-filter:blur(18px);transition:background .3s,transform .5s cubic-bezier(.16,1,.3,1);transform:translateY(-100%)}
+[data-theme="light"] #topbar{background:rgba(242,245,252,.85)}
+#topbar.vis{transform:translateY(0)}
+.brand{display:flex;align-items:center;gap:9px;flex-shrink:0;text-decoration:none}
+.brand-hex{font-size:1.3rem;color:var(--a1);animation:hexSpin 12s linear infinite;display:inline-block;line-height:1}
+@keyframes hexSpin{to{transform:rotate(360deg)}}
+.brand-words{display:flex;flex-direction:column}
+.brand-name{font-family:'Clash Display',sans-serif;font-size:.98rem;font-weight:700;letter-spacing:.12em;color:var(--t1)}
+.brand-tag{font-family:'JetBrains Mono',monospace;font-size:.56rem;color:var(--t3);letter-spacing:.05em}
+.brand-v{font-family:'JetBrains Mono',monospace;font-size:.6rem;background:var(--surf2);border:1px solid var(--border2);border-radius:6px;padding:2px 7px;color:var(--t3)}
+.top-cats{flex:1;display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.ping{display:flex;align-items:center;gap:5px;font-family:'JetBrains Mono',monospace;font-size:.63rem;color:var(--t2)}
+.ping-dot{width:6px;height:6px;border-radius:50%;background:var(--a3);animation:ping 2s ease-in-out infinite}
+@keyframes ping{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(61,214,140,.5)}50%{opacity:.6;box-shadow:0 0 0 5px rgba(61,214,140,0)}}
+.tbtn{background:var(--surf2);border:1px solid var(--border);border-radius:9px;padding:5px 9px;cursor:pointer;font-size:.88rem;color:var(--t1);transition:all .2s}
+.tbtn:hover{border-color:var(--borderf);transform:scale(1.08)}
+
+/* ── CATEGORY PILLS ───────────────────────────────── */
+.cpill{font-family:'Space Grotesk',sans-serif;font-size:.69rem;font-weight:500;padding:3px 11px;border-radius:100px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:var(--t2);cursor:pointer;transition:all .18s cubic-bezier(.34,1.56,.64,1)}
+.cpill:hover{border-color:var(--pc,var(--a1));color:var(--pc,var(--a1));transform:translateY(-1px)}
+.cpill.on{background:var(--pc,var(--a1));border-color:var(--pc,var(--a1));color:#fff}
+
+/* ── MAIN PAGE ───────────────────────────────────── */
+#page{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:86px 20px 80px;display:flex;flex-direction:column;align-items:center;gap:28px;opacity:0;transform:translateY(22px);transition:opacity .6s,transform .6s}
+#page.vis{opacity:1;transform:translateY(0)}
+
+/* ── HERO ────────────────────────────────────────── */
+.hero{text-align:center;animation:fadeUp .7s cubic-bezier(.16,1,.3,1) .1s both}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--a1);border:1px solid rgba(91,159,255,.25);background:rgba(91,159,255,.07);border-radius:100px;padding:5px 13px;margin-bottom:18px;animation:badgePop 2.5s ease-in-out infinite}
+@keyframes badgePop{0%,100%{box-shadow:0 0 0 0 rgba(91,159,255,0)}50%{box-shadow:0 0 0 6px rgba(91,159,255,.08)}}
+.hero-title{font-family:'Clash Display',sans-serif;font-size:clamp(2.4rem,8vw,5.2rem);font-weight:700;line-height:1.04;letter-spacing:-.02em;margin-bottom:14px}
+.ht-plain{color:var(--t1)}
+.ht-grad{background:linear-gradient(125deg,var(--a1) 0%,var(--a2) 60%,var(--a4) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-sub{font-family:'JetBrains Mono',monospace;font-size:.72rem;color:var(--t3);letter-spacing:.04em}
+
+/* ── SEARCH ──────────────────────────────────────── */
+.search-wrap{width:100%;animation:fadeUp .7s cubic-bezier(.16,1,.3,1) .18s both}
+.search-shell{position:relative;width:100%}
+.sbar{display:flex;align-items:center;gap:8px;background:var(--surf);border:1.5px solid var(--border2);border-radius:22px;padding:0 10px 0 20px;height:66px;transition:border-color .25s,box-shadow .25s,border-radius .2s;position:relative;overflow:hidden}
+.sbar::before{content:'';position:absolute;inset:-1px;border-radius:22px;background:linear-gradient(135deg,var(--a1),var(--a2));opacity:0;z-index:-1;transition:opacity .3s;filter:blur(6px)}
+.sbar:focus-within::before{opacity:.22}
+.sbar:focus-within{border-color:var(--borderf);box-shadow:0 0 0 3px var(--glow)}
+.shell-open .sbar{border-bottom-left-radius:6px;border-bottom-right-radius:6px}
+.sbar-icon{width:19px;height:19px;color:var(--t3);transition:color .2s;flex-shrink:0}
+.sbar:focus-within .sbar-icon{color:var(--a1)}
+.inp-wrap{flex:1;position:relative;height:42px}
+.ghost{position:absolute;left:0;top:50%;transform:translateY(-50%);font-family:'Space Grotesk',sans-serif;font-size:1.02rem;color:var(--t3);pointer-events:none;white-space:pre;z-index:0}
+#q{position:absolute;inset:0;width:100%;background:transparent;border:none;outline:none;font-family:'Space Grotesk',sans-serif;font-size:1.02rem;color:var(--t1);caret-color:var(--a1);z-index:1}
+#q::placeholder{color:var(--t3)}
+.sbar-right{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.timer-badge{font-family:'JetBrains Mono',monospace;font-size:.64rem;color:var(--a1);background:rgba(91,159,255,.1);border-radius:100px;padding:3px 9px;opacity:0;transition:opacity .3s;white-space:nowrap}
+.timer-badge.show{opacity:1}
+.spin-wrap{display:none}
+.spin-wrap.show{display:flex;align-items:center;justify-content:center}
+.spinner{width:18px;height:18px;border-radius:50%;border:2px solid var(--surf3);border-top-color:var(--a1);animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ibtn{background:none;border:none;cursor:pointer;color:var(--t2);padding:6px;border-radius:9px;display:flex;align-items:center;justify-content:center;transition:color .2s,background .2s,transform .15s}
+.ibtn:hover{color:var(--a1);background:rgba(91,159,255,.08);transform:scale(1.1)}
+.ibtn.listen{color:#ef4444;animation:listPulse .8s ease-in-out infinite}
+@keyframes listPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+.submit-btn{background:var(--a1);border:none;border-radius:12px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;flex-shrink:0;transition:all .2s cubic-bezier(.34,1.56,.64,1);box-shadow:0 4px 16px rgba(91,159,255,.3)}
+.submit-btn:hover{transform:scale(1.09);box-shadow:0 6px 22px rgba(91,159,255,.4)}
+.submit-btn:active{transform:scale(.94)}
+
+/* ── DROPDOWN ────────────────────────────────────── */
+.drop{position:absolute;top:calc(100% - 2px);left:0;right:0;background:var(--drop);border:1.5px solid var(--borderf);border-top:none;border-radius:0 0 22px 22px;z-index:50;box-shadow:var(--shad);max-height:0;opacity:0;pointer-events:none;transition:max-height .32s cubic-bezier(.16,1,.3,1),opacity .18s;overflow:hidden;overflow-y:auto}
+.drop.open{max-height:420px;opacity:1;pointer-events:all}
+.drop-hdr{padding:9px 20px 6px;font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.08em;color:var(--t3);text-transform:uppercase;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.drop-count{font-size:.6rem;background:var(--surf2);border-radius:100px;padding:1px 7px;color:var(--t3)}
+.ditem{display:flex;align-items:center;gap:11px;padding:11px 20px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .12s;animation:itemSlide .2s ease both;position:relative;overflow:hidden}
+.ditem::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ic,var(--a1));opacity:0;transition:opacity .18s}
+.ditem:hover::before,.ditem.hi::before{opacity:1}
+.ditem:last-child{border-bottom:none}
+.ditem:hover,.ditem.hi{background:rgba(91,159,255,.06)}
+@keyframes itemSlide{from{opacity:0;transform:translateX(-5px)}to{opacity:1;transform:translateX(0)}}
+.d-rank{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--t3);width:16px;text-align:right;flex-shrink:0}
+.d-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;box-shadow:0 0 7px currentColor}
+.d-word{flex:1;font-size:.94rem;color:var(--t2)}
+.d-word .hl{font-weight:600;color:var(--t1);background:rgba(91,159,255,.12);border-radius:3px;padding:0 2px}
+.d-meta{display:flex;align-items:center;gap:5px}
+.d-cat{font-size:.61rem;font-weight:600;padding:2px 8px;border-radius:100px;text-transform:capitalize}
+.d-freq{font-family:'JetBrains Mono',monospace;font-size:.59rem;color:var(--t3);background:var(--surf3);border-radius:100px;padding:2px 6px}
+.d-phrase{display:flex;align-items:center;gap:9px;padding:9px 20px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .12s;animation:itemSlide .2s ease both}
+.d-phrase:hover{background:rgba(91,159,255,.06)}
+.d-phrase-text{flex:1;font-size:.86rem;color:var(--t2)}
+.d-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 22px;text-align:center}
+.d-empty-icon{font-size:2rem}
+.d-empty-msg{font-size:.86rem;color:var(--t2)}
+.d-empty-sub{font-size:.76rem;color:var(--t3)}
+.spell{color:var(--a1);cursor:pointer;text-decoration:underline}
+
+/* ── KBD ROW ─────────────────────────────────────── */
+.kbd-row{display:flex;align-items:center;gap:7px;font-size:.7rem;color:var(--t3)}
+.kdot{opacity:.4}
+kbd{display:inline-block;background:var(--surf2);border:1px solid var(--border2);border-radius:5px;padding:1px 6px;font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--t2);box-shadow:0 2px 0 var(--border2)}
+
+/* ── SEARCH RESULTS ──────────────────────────────── */
+#results{width:100%;display:none;flex-direction:column;gap:0}
+#results.show{display:flex}
+.res-hdr{display:flex;align-items:center;justify-content:space-between;padding:0 0 12px;border-bottom:1px solid var(--border);margin-bottom:14px}
+.res-hdr-left{display:flex;align-items:center;gap:8px}
+.res-query{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--t3)}
+.res-count{font-size:.75rem;color:var(--t2)}
+.res-time{font-family:'JetBrains Mono',monospace;font-size:.64rem;color:var(--a3);background:rgba(61,214,140,.08);border-radius:100px;padding:2px 9px}
+.res-item{background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:18px 20px;margin-bottom:10px;cursor:pointer;transition:all .18s;animation:fadeUp .35s ease both;position:relative;overflow:hidden}
+.res-item::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--a1);opacity:0;transition:opacity .18s}
+.res-item:hover::after{opacity:1}
+.res-item:hover{border-color:var(--borderf);transform:translateX(3px)}
+.res-domain{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.res-favicon{width:14px;height:14px;border-radius:3px;background:var(--surf2);display:flex;align-items:center;justify-content:center;font-size:.55rem}
+.res-url{font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--t3)}
+.res-title{font-family:'Clash Display',sans-serif;font-size:1.05rem;font-weight:600;color:var(--a1);margin-bottom:6px;line-height:1.3}
+.res-title:hover{text-decoration:underline}
+.res-snippet{font-size:.84rem;color:var(--t2);line-height:1.65}
+.res-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.res-tag{font-size:.62rem;padding:2px 8px;border-radius:100px;background:var(--surf2);border:1px solid var(--border2);color:var(--t3)}
+.res-loading{display:flex;align-items:center;gap:10px;padding:20px;color:var(--t2);font-size:.85rem}
+.res-spin{width:16px;height:16px;border-radius:50%;border:2px solid var(--surf3);border-top-color:var(--a1);animation:spin .7s linear infinite}
+.res-err{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px;text-align:center;color:var(--t2)}
+.res-ai{background:linear-gradient(135deg,rgba(91,159,255,.06),rgba(183,140,255,.06));border:1px solid rgba(91,159,255,.2);border-radius:14px;padding:18px 20px;margin-bottom:10px;animation:fadeUp .35s ease both}
+.res-ai-head{display:flex;align-items:center;gap:7px;margin-bottom:10px;font-family:'JetBrains Mono',monospace;font-size:.65rem;color:var(--a2)}
+.res-ai-body{font-size:.88rem;color:var(--t2);line-height:1.7}
+
+/* ── SECTIONS ────────────────────────────────────── */
+.sec{width:100%}
+.sec-h{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.sec-title{font-family:'JetBrains Mono',monospace;font-size:.66rem;letter-spacing:.07em;text-transform:uppercase;color:var(--t3);display:flex;align-items:center;gap:6px}
+.sec-badge{font-size:.72rem;color:var(--a1);font-weight:600;background:rgba(91,159,255,.08);border-radius:100px;padding:2px 9px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.03);border:1px solid var(--border2);border-radius:100px;padding:6px 14px;font-size:.79rem;color:var(--t2);cursor:pointer;transition:all .2s cubic-bezier(.34,1.56,.64,1);animation:chipIn .28s cubic-bezier(.34,1.56,.64,1) both}
+.chip:hover{background:rgba(91,159,255,.08);border-color:var(--borderf);color:var(--t1);transform:translateY(-2px);box-shadow:0 4px 12px rgba(91,159,255,.1)}
+.chip-n{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:var(--a1);font-weight:600}
+@keyframes chipIn{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:scale(1)}}
+
+/* ── TABS ────────────────────────────────────────── */
+.tab-row{display:flex;align-items:center;gap:5px;margin-bottom:14px}
+.tabbtn{display:inline-flex;align-items:center;gap:6px;background:var(--surf2);border:1px solid var(--border);border-radius:9px;padding:7px 14px;font-size:.78rem;font-weight:500;color:var(--t2);cursor:pointer;transition:all .18s}
+.tabbtn:hover{border-color:var(--border2);color:var(--t1)}
+.tabbtn.on{background:var(--a1);border-color:var(--a1);color:#fff;box-shadow:0 0 18px rgba(91,159,255,.3)}
+.clr-btn{margin-left:auto;background:none;border:1px solid var(--border);border-radius:9px;padding:6px 13px;font-size:.73rem;color:var(--t3);cursor:pointer;transition:all .18s}
+.clr-btn:hover{border-color:#ef4444;color:#ef4444;background:rgba(239,68,68,.06)}
+.tab-panel{min-height:40px}
+.tab-panel.hide{display:none}
+.empty-hint{font-size:.8rem;color:var(--t3);padding:6px 0}
+
+/* ── ANALYTICS ───────────────────────────────────── */
+.agrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:11px}
+.acard{background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:18px 16px;display:flex;flex-direction:column;gap:5px;transition:border-color .2s,transform .2s;animation:fadeUp .4s ease both}
+.acard:hover{border-color:var(--borderf);transform:translateY(-2px)}
+.aval{font-family:'Clash Display',sans-serif;font-size:1.9rem;font-weight:700;background:linear-gradient(135deg,var(--a1),var(--a2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.albl{font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--t3);text-transform:uppercase;letter-spacing:.06em}
+.asub{font-size:.74rem;color:var(--t2);margin-top:2px}
+
+/* ── TIMING CARD ─────────────────────────────────── */
+#timing{width:100%;display:none;align-items:center;gap:14px;background:var(--surf);border:1px solid var(--border);border-radius:14px;padding:16px 22px;animation:fadeUp .4s ease both}
+#timing.show{display:flex}
+.tc-icon{font-size:1.6rem}
+.tc-body{flex:1}
+.tc-lbl{font-family:'JetBrains Mono',monospace;font-size:.63rem;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+.tc-detail{font-size:.88rem;color:var(--t1)}
+.tc-bar-wrap{width:72px;height:3px;background:var(--surf2);border-radius:99px;overflow:hidden}
+.tc-bar{height:100%;background:linear-gradient(90deg,var(--a1),var(--a2));border-radius:99px;transition:width .55s cubic-bezier(.16,1,.3,1)}
+
+/* ── FOOTER ──────────────────────────────────────── */
+footer{position:relative;z-index:1;text-align:center;padding:14px 0 32px;font-family:'JetBrains Mono',monospace;font-size:.67rem;color:var(--t3);letter-spacing:.03em}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--surf3);border-radius:99px}
+
+@media(max-width:600px){
+  #page{padding:74px 14px 60px;gap:20px}
+  .hero-title{font-size:2.2rem}
+  .sbar{height:58px;padding:0 8px 0 15px}
+  .top-cats{display:none}
+  .agrid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="ldr-logo">
+    <div class="ldr-s">S</div>
+    <div class="ldr-ring"></div>
+    <div class="ldr-ring2"></div>
+  </div>
+  <div class="ldr-bar-wrap"><div class="ldr-bar" id="ldrBar"></div></div>
+  <div class="ldr-msg" id="ldrMsg">Initializing…</div>
+</div>
+
+<!-- BACKGROUND -->
+<div class="bg-wrap">
+  <canvas id="particleCanvas"></canvas>
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+  <div class="orb orb-c"></div>
+  <div class="grid-bg"></div>
+</div>
+
+<!-- TOPBAR -->
+<nav id="topbar">
+  <a class="brand" href="#">
+    <span class="brand-hex">⬡</span>
+    <div class="brand-words">
+      <span class="brand-name">SYNAPSE</span>
+      <span class="brand-tag">Intelligent Search</span>
+    </div>
+    <span class="brand-v">v4.0</span>
+  </a>
+  <div class="top-cats" id="topCats"></div>
+  <div class="top-right">
+    <div class="ping"><span class="ping-dot"></span><span id="pingTxt">Online</span></div>
+    <button class="tbtn" id="themeBtn">🌙</button>
+  </div>
+</nav>
+
+<!-- PAGE -->
+<main id="page">
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-badge">✦ Trie · Frequency Ranking · Wikipedia API · Real-time</div>
+    <h1 class="hero-title">
+      <span class="ht-plain">Search</span>
+      <span class="ht-grad">Intelligently.</span>
+    </h1>
+    <p class="hero-sub">Autocomplete · Spell Correction · Categories · Trending · Analytics</p>
+  </header>
+
+  <!-- SEARCH -->
+  <div class="search-wrap">
+    <div class="search-shell" id="shell">
+      <div class="sbar">
+        <svg class="sbar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <div class="inp-wrap">
+          <span class="ghost" id="ghost"></span>
+          <input id="q" type="text" placeholder="Search anything…" autocomplete="off" spellcheck="false"/>
+        </div>
+        <div class="sbar-right">
+          <div class="timer-badge" id="timerBadge">0.0s</div>
+          <div class="spin-wrap" id="spinWrap"><div class="spinner"></div></div>
+          <button class="ibtn" id="clearBtn" style="display:none" title="Clear">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+          <button class="ibtn" id="voiceBtn" title="Voice search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+          <button class="submit-btn" id="submitBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="drop" id="drop"></div>
+    </div>
+    <div class="kbd-row">
+      <span>↑↓ navigate</span><span class="kdot">·</span>
+      <kbd>Tab</kbd> fill<span class="kdot">·</span>
+      <kbd>↵</kbd> select<span class="kdot">·</span>
+      <kbd>Esc</kbd> close
+    </div>
+  </div>
+
+  <!-- SEARCH RESULTS -->
+  <div id="results">
+    <div class="res-hdr">
+      <div class="res-hdr-left">
+        <span class="res-query" id="resQuery"></span>
+        <span class="res-count" id="resCount"></span>
+      </div>
+      <span class="res-time" id="resTime"></span>
+    </div>
+    <div id="resItems"></div>
+  </div>
+
+  <!-- RELATED -->
+  <div class="sec" id="relSec" style="display:none">
+    <div class="sec-h">
+      <span class="sec-title">🔗 Related Searches</span>
+      <span class="sec-badge" id="relFor"></span>
+    </div>
+    <div class="chips" id="relChips"></div>
+  </div>
+
+  <!-- PHRASES -->
+  <div class="sec" id="phraseSec" style="display:none">
+    <div class="sec-h"><span class="sec-title">💬 Phrase Suggestions</span></div>
+    <div class="chips" id="phraseChips"></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="sec" style="width:100%">
+    <div class="tab-row">
+      <button class="tabbtn on" id="tHist">🕐 Recent</button>
+      <button class="tabbtn" id="tTrend">🔥 Trending</button>
+      <button class="tabbtn" id="tStats">📊 Analytics</button>
+      <button class="clr-btn" id="clrHist">Clear all</button>
+    </div>
+    <div class="tab-panel" id="pHist">
+      <p class="empty-hint" id="histEmpty">No recent searches yet.</p>
+      <div class="chips" id="histChips"></div>
+    </div>
+    <div class="tab-panel hide" id="pTrend">
+      <p class="empty-hint" id="trendEmpty">Search some words to see trends 🔥</p>
+      <div class="chips" id="trendChips"></div>
+    </div>
+    <div class="tab-panel hide" id="pStats">
+      <div class="agrid" id="agrid"></div>
+    </div>
+  </div>
+
+  <!-- TIMING -->
+  <div id="timing">
+    <div class="tc-icon">⚡</div>
+    <div class="tc-body">
+      <p class="tc-lbl">Selection Speed</p>
+      <p class="tc-detail" id="tcDetail"></p>
+    </div>
+    <div class="tc-bar-wrap"><div class="tc-bar" id="tcBar"></div></div>
+  </div>
+</main>
+
+<footer>SYNAPSE v4.0 · Trie + Wikipedia API · Intelligent Search Engine</footer>
+
+<script>
+'use strict';
+/* ═══════════════════════════════
+   CATEGORY CONFIG
+═══════════════════════════════ */
+const CATS = {
+  tech:     {color:'var(--ct)',bg:'var(--ctb)',icon:'💻',label:'Technology'},
+  medical:  {color:'var(--cm)',bg:'var(--cmb)',icon:'🏥',label:'Medical'},
+  science:  {color:'var(--cs)',bg:'var(--csb)',icon:'🔬',label:'Science'},
+  language: {color:'var(--cl)',bg:'var(--clb)',icon:'📝',label:'Language'},
+  education:{color:'var(--ca)',bg:'var(--cab)',icon:'🎓',label:'Education'},
+  general:  {color:'var(--cg)',bg:'var(--cgb)',icon:'🌐',label:'General'},
+};
+const catInfo = c => CATS[c] || CATS.general;
+
+/* ═══════════════════════════════
+   CATEGORY MAP (keyword → cat)
+═══════════════════════════════ */
+const CAT_MAP = {};
+const catWords = {
+  tech: "algorithm,api,application,array,artificial,backend,binary,blockchain,browser,cache,cloud,cluster,code,compiler,component,container,cpu,database,debug,deploy,desktop,docker,dom,download,dynamic,edge,engine,error,event,firewall,framework,frontend,function,gateway,graph,graphql,hashmap,heap,html,http,index,interface,internet,java,javascript,json,kernel,keyboard,kubernetes,lambda,library,linux,localhost,loop,machine,memory,microservice,model,module,network,node,object,optimization,output,package,pixel,pointer,process,python,query,queue,react,recursion,redis,render,request,response,runtime,search,security,server,socket,software,spring,stack,string,struct,system,terminal,thread,token,training,trie,typescript,ubuntu,upload,variable,version,virtual,web,widget,window,workflow,xml,yaml,devops,agile,git,cicd,testing,authentication,authorization,oauth,encryption,hashing,ssl,cors,rest,websocket,grpc,kafka,elasticsearch,tensorflow,pytorch,numpy,pandas,sklearn,neural,learning,dataset,inference,prediction,classification,regression,clustering,embedding,transformer,attention,backprop,gradient,optimizer,epoch,batch,overfitting,underfitting,bias,variance,precision,recall,accuracy,loss,activation,dropout,normalization,tokenizer,llm,gpt,bert,diffusion,generative,reinforcement,supervised,unsupervised,chatbot,nlp,vision,recognition,detection",
+  medical: "abdomen,allergy,anatomy,antibiotic,antigen,artery,bacteria,biopsy,bloodstream,bone,cancer,cardiac,cardiovascular,cell,chemotherapy,chromosome,clinic,collagen,colon,coma,cortex,cranial,diagnosis,dialysis,disorder,dosage,embryo,endocrine,epidemic,estrogen,fatigue,fracture,gland,glucose,hemorrhage,hormone,immune,immunology,infection,inflammation,insulin,intestine,kidney,ligament,liver,lymph,membrane,metabolism,microscope,nerve,neurology,neuron,obesity,oncology,organ,orthopedic,oxygen,pancreas,parasite,pathogen,pediatric,pelvis,pharmaceutical,plasma,platelet,pneumonia,prescription,protein,psychiatry,pulse,radiation,receptor,rehabilitation,respiratory,retina,skeleton,spinal,stem,symptom,syndrome,tendon,therapy,tissue,toxin,trauma,tumor,urology,vaccine,vascular,vertebra,virus,vitamin",
+  science: "atom,biology,chemistry,dna,ecology,electron,energy,entropy,evolution,force,gene,gravity,laser,mass,molecule,neutron,nucleus,orbit,osmosis,photon,plasma,proton,quantum,radiation,spectrum,thermal,velocity,wavelength,acceleration,astronomy,biochemistry,catalyst,celsius,chromosome,combustion,compound,conductor,current,density,diffusion,element,equation,experiment,fahrenheit,fossil,friction,fusion,hypothesis,ion,isotope,kinetic,laboratory,magnetism,mutation,periodic,photosynthesis,physics,potential,pressure,reaction,relativity,telescope,thermodynamics,ultraviolet,vibration,voltage,xenon,particle,subatomic,supernova,stellar,sediment,seismic,ecosystem,biodiversity,biomass",
+  language: "adjective,adverb,clause,conjunction,grammar,homonym,idiom,linguistics,morpheme,noun,paragraph,phoneme,predicate,pronoun,semantics,sentence,syllable,synonym,tense,verb,vocabulary,antonym,apostrophe,comma,contraction,diction,etymology,figurative,hyphen,infinitive,jargon,literal,metaphor,narrative,onomatopoeia,oxymoron,paraphrase,participle,prefix,rhetoric,simile,suffix,syntax,transcript",
+  education: "classroom,curriculum,degree,diploma,dissertation,essay,examination,faculty,graduate,homework,lecture,library,mathematics,pedagogy,scholarship,semester,student,syllabus,thesis,tutorial,university,campus,professor,research,tutor,kindergarten,academy,bachelor,master,doctorate",
+  general: "ability,absence,action,activity,advice,age,amount,approach,aspect,attempt,attitude,authority,average,balance,basis,behavior,benefit,budget,cause,challenge,character,choice,citizen,climate,collection,community,competition,concept,conflict,consequence,conversation,couple,culture,decision,definition,description,development,discussion,distance,diversity,document,economy,edition,election,emergency,emotion,environment,evidence,experience,explanation,expression,failure,fantasy,foundation,freedom,generation,guidance,happiness,heritage,horizon,humanity,identity,imagination,independence,industry,initiative,integrity,intelligence,knowledge,leadership,lifestyle,location,loyalty,majority,memory,mission,momentum,motivation,mystery,observation,opportunity,organization,outcome,passion,perspective,philosophy,population,poverty,priority,privilege,problem,progress,purpose,quality,reality,recognition,recovery,relationship,religion,reputation,responsibility,revolution,routine,scenario,solution,stability,status,strategy,structure,survival,symbol,tension,tradition,transition,trend,understanding,universe,venture,vision,vulnerability,weakness,welfare"
+};
+for (const [cat, words] of Object.entries(catWords)) {
+  words.split(',').forEach(w => { CAT_MAP[w.trim()] = cat; });
+}
+
+const RELATED_MAP = {
+  java:["javascript","spring","kotlin","maven","gradle"],
+  python:["django","flask","numpy","pandas","pytorch"],
+  react:["javascript","typescript","redux","vue","angular"],
+  database:["sql","nosql","mongodb","redis","postgresql"],
+  machine:["learning","neural","model","training","inference"],
+  network:["socket","http","protocol","tcp","firewall"],
+  algorithm:["sorting","recursion","graph","hashmap","trie"],
+  search:["engine","trie","index","query","ranking"],
+  cloud:["kubernetes","docker","server","deploy","aws"],
+  cancer:["tumor","therapy","chemotherapy","biopsy","oncology"],
+  virus:["bacteria","immune","vaccine","infection","pathogen"],
+  quantum:["physics","computing","mechanics","superposition"],
+  evolution:["biology","genetics","darwin","mutation","dna"],
+  grammar:["syntax","semantics","linguistics","noun","verb"],
+  security:["encryption","authentication","oauth","ssl","hashing"],
+  education:["curriculum","scholarship","university","learning","student"],
+};
+const PHRASE_MAP = {
+  java:["java programming language","java spring boot","java data structures"],
+  python:["python machine learning","python web development","python data science"],
+  machine:["machine learning algorithms","machine learning models","machine deep learning"],
+  neural:["neural network architecture","neural network training"],
+  search:["search engine optimization","search algorithms","search and sort"],
+  cloud:["cloud computing services","cloud deployment strategies"],
+  data:["data structures","data science pipeline","data visualization"],
+  web:["web development","web application security","web performance"],
+  algo:["algorithm complexity","algorithm design patterns"],
+  medical:["medical diagnosis system","medical research methods"],
+};
+
+/* ═══════════════════════════════
+   TRIE
+═══════════════════════════════ */
+class TrieNode { constructor(){ this.c={}; this.e=false; } }
+class Trie {
+  constructor(){ this.root=new TrieNode(); }
+  insert(w){
+    let n=this.root;
+    for(const ch of w){
+      if(!n.c[ch])n.c[ch]=new TrieNode();
+      n=n.c[ch];
+    }
+    n.e=true;
+  }
+  _node(p){ let n=this.root; for(const ch of p){ if(!n.c[ch])return null; n=n.c[ch]; } return n; }
+  suggest(prefix,lim=15){
+    const out=[];const nd=this._node(prefix);if(!nd)return out;
+    const dfs=(n,sb)=>{
+      if(out.length>=lim)return;
+      if(n.e)out.push(sb);
+      for(const ch of Object.keys(n.c).sort()){if(out.length>=lim)break;dfs(n.c[ch],sb+ch);}
+    };
+    dfs(nd,prefix);return out;
+  }
+}
+const trie=new Trie();
+const records={};
+
+function catOf(w){ return CAT_MAP[w]||'general'; }
+function insertWord(w){
+  w=w.trim().toLowerCase();
+  if(!w||!/^[a-z]+$/.test(w))return;
+  trie.insert(w);
+  if(!records[w])records[w]={word:w,cat:catOf(w),freq:0,count:0,ms:0};
+}
+function recordSearch(w,ms=0){
+  if(!records[w])records[w]={word:w,cat:catOf(w),freq:0,count:0,ms:0};
+  records[w].freq++;records[w].count++;records[w].ms+=Math.min(ms,60000);
+  trie.insert(w);
+}
+function doSearch(prefix,lim=8){
+  let c=trie.suggest(prefix,40);
+  c.sort((a,b)=>{
+    const fa=(records[a]||{}).freq||0,fb=(records[b]||{}).freq||0;
+    return fa!==fb?fb-fa:a.localeCompare(b);
+  });
+  return c.slice(0,lim).map(w=>({word:w,cat:catOf(w),freq:(records[w]||{}).freq||0}));
+}
+function editDist(a,b){
+  const m=a.length,n=b.length,dp=Array.from({length:m+1},(_,i)=>Array.from({length:n+1},(_,j)=>i||j));
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)dp[i][j]=a[i-1]===b[j-1]?dp[i-1][j-1]:1+Math.min(dp[i-1][j-1],dp[i-1][j],dp[i][j-1]);
+  return dp[m][n];
+}
+function spellHint(q){
+  let best='',dist=3;
+  for(const w of Object.keys(records)){
+    const d=editDist(q,w);if(d<dist&&d<=2){dist=d;best=w;}
+  }
+  return best;
+}
+function getPhrase(prefix){
+  if(PHRASE_MAP[prefix])return PHRASE_MAP[prefix].slice(0,3);
+  for(const[k,v]of Object.entries(PHRASE_MAP))if(k.startsWith(prefix)||prefix.startsWith(k))return v.slice(0,3);
+  return[];
+}
+function trending(n=10){
+  return Object.values(records).filter(r=>r.freq>0).sort((a,b)=>b.freq-a.freq).slice(0,n);
+}
+
+// Seed words
+const SEEDS="algorithm,api,application,array,artificial,backend,binary,blockchain,browser,cache,cloud,cluster,code,compiler,component,container,cpu,database,debug,deploy,desktop,devops,docker,dom,download,dynamic,edge,engine,error,event,firewall,framework,frontend,function,gateway,github,graph,graphql,hashmap,heap,html,http,index,inference,interface,internet,java,javascript,json,kernel,keyboard,kubernetes,lambda,learning,library,linux,localhost,loop,machine,memory,microservice,model,module,network,neural,node,object,optimization,output,package,pixel,pointer,process,python,query,queue,react,recursion,redis,render,request,response,runtime,search,security,server,socket,software,spring,stack,string,struct,system,terminal,thread,token,training,transformer,trie,typescript,ubuntu,upload,variable,version,virtual,web,widget,window,workflow,xml,yaml,abdomen,allergy,anatomy,antibiotic,bacteria,biology,cancer,cardiac,cardiovascular,cell,chemistry,chromosome,clinic,diagnosis,disorder,dna,electron,embryo,energy,entropy,epidemic,evolution,experiment,fatigue,fracture,gene,gland,glucose,gravity,hormone,hypothesis,immune,infection,inflammation,insulin,ion,isotope,kernel,kidney,laboratory,laser,ligament,liver,lymph,mass,membrane,metabolism,molecule,mutation,nerve,neuron,nucleus,organ,osmosis,oxygen,pancreas,pathogen,physics,plasma,protein,proton,quantum,radiation,reaction,receptor,relativity,respiratory,skeleton,symptom,syndrome,therapy,tissue,toxin,trauma,tumor,vaccine,virus,vitamin,voltage,wavelength,adjective,adverb,clause,conjunction,diction,etymology,grammar,homonym,idiom,linguistics,metaphor,morpheme,narrative,noun,onomatopoeia,oxymoron,paragraph,phoneme,predicate,pronoun,rhetoric,semantics,sentence,simile,suffix,syllable,synonym,syntax,tense,verb,vocabulary,campus,curriculum,degree,diploma,dissertation,education,essay,examination,faculty,graduate,homework,lecture,mathematics,pedagogy,professor,research,scholarship,semester,student,syllabus,thesis,tutorial,university,ability,action,activity,advice,attitude,challenge,character,choice,citizen,climate,community,competition,concept,conflict,consequence,culture,decision,development,diversity,economy,emotion,environment,evidence,experience,freedom,generation,happiness,identity,imagination,independence,integrity,knowledge,leadership,loyalty,memory,motivation,mystery,opportunity,organization,outcome,passion,perspective,philosophy,population,priority,problem,progress,purpose,quality,reality,recognition,relationship,reputation,responsibility,revolution,stability,strategy,structure,survival,tradition,transition,trend,understanding,universe,vision,wisdom";
+SEEDS.split(',').forEach(insertWord);
+
+/* ═══════════════════════════════
+   STATE
+═══════════════════════════════ */
+let activeFilter='all',activeIdx=-1,dropItems=[],searchStartMs=0,timerIval=null,history=[];
+const $ = id => document.getElementById(id);
+
+/* ═══════════════════════════════
+   DOM
+═══════════════════════════════ */
+const dom={
+  q:$('q'),ghost:$('ghost'),shell:$('shell'),drop:$('drop'),
+  clearBtn:$('clearBtn'),voiceBtn:$('voiceBtn'),submitBtn:$('submitBtn'),
+  timerBadge:$('timerBadge'),spinWrap:$('spinWrap'),
+  results:$('results'),resQuery:$('resQuery'),resCount:$('resCount'),resTime:$('resTime'),resItems:$('resItems'),
+  relSec:$('relSec'),relFor:$('relFor'),relChips:$('relChips'),
+  phraseSec:$('phraseSec'),phraseChips:$('phraseChips'),
+  histEmpty:$('histEmpty'),histChips:$('histChips'),
+  trendEmpty:$('trendEmpty'),trendChips:$('trendChips'),
+  agrid:$('agrid'),timing:$('timing'),tcDetail:$('tcDetail'),tcBar:$('tcBar'),
+  topCats:$('topCats'),themeBtn:$('themeBtn'),
+};
+
+/* ═══════════════════════════════
+   THEME
+═══════════════════════════════ */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  dom.themeBtn.textContent=t==='dark'?'🌙':'☀️';
+  localStorage.setItem('syn_theme',t);
+}
+applyTheme(localStorage.getItem('syn_theme')||'dark');
+dom.themeBtn.addEventListener('click',()=>{
+  applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+});
+
+/* ═══════════════════════════════
+   CATEGORY PILLS
+═══════════════════════════════ */
+function buildCatPills(){
+  dom.topCats.innerHTML='';
+  const all=document.createElement('button');
+  all.className='cpill'+(activeFilter==='all'?' on':'');
+  all.textContent='All';all.onclick=()=>setFilter('all');
+  dom.topCats.appendChild(all);
+  for(const[k,v]of Object.entries(CATS)){
+    const btn=document.createElement('button');
+    btn.className='cpill'+(activeFilter===k?' on':'');
+    btn.textContent=v.icon+' '+v.label;
+    btn.style.setProperty('--pc',v.color);
+    btn.onclick=()=>setFilter(k);
+    dom.topCats.appendChild(btn);
+  }
+}
+function setFilter(f){
+  activeFilter=f;buildCatPills();
+  if(dom.q.value.trim())renderDrop(dom.q.value.trim().toLowerCase());
+}
+buildCatPills();
+
+/* ═══════════════════════════════
+   TIMER
+═══════════════════════════════ */
+function startTimer(){
+  if(searchStartMs>0)return;
+  searchStartMs=Date.now();
+  timerIval=setInterval(()=>{
+    dom.timerBadge.textContent=((Date.now()-searchStartMs)/1000).toFixed(1)+'s';
+    dom.timerBadge.classList.add('show');
+  },100);
+}
+function stopTimer(){
+  clearInterval(timerIval);timerIval=null;
+  const ms=searchStartMs>0?Date.now()-searchStartMs:0;
+  searchStartMs=0;dom.timerBadge.classList.remove('show');
+  return ms;
+}
+function resetTimer(){clearInterval(timerIval);timerIval=null;searchStartMs=0;dom.timerBadge.classList.remove('show');}
+function showTimingCard(word,ms){
+  if(ms<100){dom.timing.classList.remove('show');return;}
+  dom.timing.classList.add('show');
+  const spd=ms<500?'⚡ Lightning fast':ms<1500?'👍 Nice and quick':'🕐 Took a moment';
+  dom.tcDetail.textContent=`"${word}" selected in ${ms}ms — ${spd}`;
+  dom.tcBar.style.width=Math.min(100,Math.max(8,(2500-ms)/2500*100))+'%';
+}
+
+/* ═══════════════════════════════
+   GHOST / AUTOCOMPLETE
+═══════════════════════════════ */
+function updateGhost(typed){
+  if(!dropItems.length||!typed){dom.ghost.textContent='';return;}
+  const top=dropItems[0]?.dataset?.word||'';
+  dom.ghost.textContent=top.startsWith(typed.toLowerCase())?typed+top.slice(typed.length):'';
+}
+const clearGhost=()=>{dom.ghost.textContent='';};
+
+/* ═══════════════════════════════
+   DROPDOWN
+═══════════════════════════════ */
+function openDrop(){dom.shell.classList.add('shell-open');dom.drop.classList.add('open');}
+function closeDrop(){dom.shell.classList.remove('shell-open');dom.drop.classList.remove('open');activeIdx=-1;dropItems=[];}
+
+function renderDrop(prefix){
+  dom.drop.innerHTML='';dropItems=[];activeIdx=-1;
+  let suggs=doSearch(prefix,10);
+  if(activeFilter!=='all')suggs=suggs.filter(s=>s.cat===activeFilter);
+  const top=suggs.slice(0,6);
+  const phrases=getPhrase(prefix);
+  updateGhost(prefix);
+  if(!top.length&&!phrases.length){
+    const hint=spellHint(prefix);
+    dom.drop.innerHTML=`<div class="d-empty"><div class="d-empty-icon">🔍</div><div class="d-empty-msg">No results for "<strong>${esc(prefix)}</strong>"</div>${hint?`<div class="d-empty-sub">Did you mean: <span class="spell" onclick="fillWord('${esc(hint)}')">${esc(hint)}</span>?</div>`:'<div class="d-empty-sub">Try a different keyword</div>'}</div>`;
+    openDrop();return;
+  }
+  if(top.length){
+    const hdr=document.createElement('div');hdr.className='drop-hdr';
+    hdr.innerHTML=`Suggestions<span class="drop-count">${top.length}</span>`;dom.drop.appendChild(hdr);
+    top.forEach((s,i)=>{
+      const inf=catInfo(s.cat);
+      const div=document.createElement('div');div.className='ditem';div.dataset.word=s.word;
+      div.style.setProperty('--ic',inf.color);div.style.animationDelay=(i*38)+'ms';
+      div.innerHTML=`<span class="d-rank">${i+1}</span><span class="d-dot" style="color:${inf.color};background:${inf.color}"></span><span class="d-word">${hlWord(s.word,prefix)}</span><span class="d-meta"><span class="d-cat" style="background:${inf.bg};color:${inf.color}">${inf.icon} ${s.cat}</span>${s.freq>0?`<span class="d-freq">${s.freq}×</span>`:''}</span>`;
+      div.onmousedown=e=>{e.preventDefault();selectWord(s.word);};
+      dom.drop.appendChild(div);dropItems.push(div);
+    });
+  }
+  if(phrases.length){
+    const ph=document.createElement('div');ph.className='drop-hdr';ph.textContent='Phrases';dom.drop.appendChild(ph);
+    phrases.forEach((p,i)=>{
+      const div=document.createElement('div');div.className='d-phrase';div.style.animationDelay=((top.length+i)*38)+'ms';
+      div.innerHTML=`<span style="font-size:.8rem">💬</span><span class="d-phrase-text">${esc(p)}</span>`;
+      div.onmousedown=e=>{e.preventDefault();dom.q.value=p;dom.clearBtn.style.display='flex';closeDrop();clearGhost();};
+      dom.drop.appendChild(div);dropItems.push(div);
+    });
+  }
+  openDrop();
+}
+
+function setActive(idx){
+  dom.drop.querySelectorAll('.ditem').forEach((el,i)=>el.classList.toggle('hi',i===idx));
+  activeIdx=idx;
+  if(idx>=0&&dropItems[idx])dom.ghost.textContent=dropItems[idx].dataset.word||'';
+}
+window.fillWord=w=>{dom.q.value=w;dom.clearBtn.style.display='flex';closeDrop();dom.q.focus();renderDrop(w.toLowerCase());};
+
+/* ═══════════════════════════════
+   WIKIPEDIA SEARCH
+═══════════════════════════════ */
+async function fetchWikiResults(query){
+  dom.resItems.innerHTML=`<div class="res-loading"><div class="res-spin"></div>Searching Wikipedia…</div>`;
+  dom.results.classList.add('show');
+  const t0=Date.now();
+  const q=encodeURIComponent(query);
+  try{
+    const url=`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=6&format=json&origin=*`;
+    const r=await fetch(url);
+    const data=await r.json();
+    const items=data.query?.search||[];
+    const elapsed=Date.now()-t0;
+    renderResults(items,query,elapsed);
+  }catch(e){
+    dom.resItems.innerHTML=`<div class="res-err">⚠️ Could not fetch results. Check your connection.</div>`;
+  }
+}
+
+function renderResults(items,query,ms){
+  dom.resQuery.textContent=`Results for "${query}"`;
+  dom.resCount.textContent=`About ${items.length} results`;
+  dom.resTime.textContent=`${ms}ms`;
+  dom.resItems.innerHTML='';
+  // AI summary card
+  const aiCard=document.createElement('div');aiCard.className='res-ai';
+  aiCard.innerHTML=`<div class="res-ai-head">✦ Quick Summary — Wikipedia</div><div class="res-ai-body" id="aiBody"><div class="res-loading"><div class="res-spin"></div>Generating summary…</div></div>`;
+  dom.resItems.appendChild(aiCard);
+  if(items.length){
+    const snippet=stripHtml(items[0].snippet||'');
+    const title=items[0].title;
+    setTimeout(()=>{
+      const b=$('aiBody');if(b)b.innerHTML=`<strong>${esc(title)}:</strong> ${esc(snippet)}…`;
+    },600);
+  }
+  items.forEach((item,i)=>{
+    const card=document.createElement('div');card.className='res-item';card.style.animationDelay=(i*55)+'ms';
+    const slug=item.title.replace(/ /g,'_');
+    const url=`https://en.wikipedia.org/wiki/${slug}`;
+    const snip=stripHtml(item.snippet||'');
+    card.innerHTML=`
+      <div class="res-domain">
+        <span class="res-favicon">W</span>
+        <span class="res-url">en.wikipedia.org › wiki › ${esc(item.title.replace(/ /g,'_'))}</span>
+      </div>
+      <div class="res-title">${esc(item.title)}</div>
+      <div class="res-snippet">${esc(snip)}…</div>
+      <div class="res-tags">${getResultTags(item.title+' '+snip).map(t=>`<span class="res-tag">${esc(t)}</span>`).join('')}</div>`;
+    card.onclick=()=>window.open(url,'_blank');
+    dom.resItems.appendChild(card);
+  });
+  if(!items.length){
+    dom.resItems.innerHTML+='<div class="res-err">😔 No results found. Try a different search term.</div>';
+  }
+}
+
+function getResultTags(text){
+  const words=text.toLowerCase().split(/\W+/);
+  const tags=[];
+  for(const w of words){
+    if(CAT_MAP[w]&&!tags.includes(CAT_MAP[w]))tags.push(CAT_MAP[w]);
+  }
+  return tags.slice(0,4);
+}
+
+function stripHtml(h){return h.replace(/<[^>]+>/g,'');}
+
+/* ═══════════════════════════════
+   SELECT WORD
+═══════════════════════════════ */
+function selectWord(word){
+  if(!word)return;
+  const ms=stopTimer();
+  recordSearch(word,ms);
+  dom.q.value=word;clearGhost();closeDrop();dom.clearBtn.style.display='flex';
+  showTimingCard(word,ms);
+  addHistory(word);renderRelated(word);renderPhrase(word);
+  renderHistory();renderTrending();
+  fetchWikiResults(word);
+}
+
+/* ═══════════════════════════════
+   INPUT EVENTS
+═══════════════════════════════ */
+let debTimer=null;
+dom.q.addEventListener('input',()=>{
+  const v=dom.q.value.toLowerCase().replace(/[^a-z\s]/g,'').trimStart();
+  dom.q.value=v;
+  dom.clearBtn.style.display=v?'flex':'none';
+  if(v)startTimer();else{resetTimer();clearGhost();}
+  if(!v.trim()){closeDrop();return;}
+  clearTimeout(debTimer);debTimer=setTimeout(()=>renderDrop(v.trim()),260);
+});
+dom.q.addEventListener('keydown',e=>{
+  const items=dom.drop.querySelectorAll('.ditem');
+  if(e.key==='ArrowDown'){e.preventDefault();setActive(Math.min(activeIdx+1,items.length-1));}
+  else if(e.key==='ArrowUp'){e.preventDefault();setActive(Math.max(activeIdx-1,0));}
+  else if(e.key==='Tab'){
+    e.preventDefault();
+    if(dropItems.length){
+      const w=dropItems[activeIdx>=0?activeIdx:0].dataset.word;
+      if(w){dom.q.value=w;clearGhost();dom.clearBtn.style.display='flex';renderDrop(w);}
+    }
+  }
+  else if(e.key==='Enter'){
+    e.preventDefault();
+    if(activeIdx>=0&&dropItems[activeIdx]?.dataset?.word){selectWord(dropItems[activeIdx].dataset.word);}
+    else if(dom.q.value.trim()){selectWord(dom.q.value.trim().toLowerCase());}
+  }
+  else if(e.key==='Escape'){closeDrop();resetTimer();dom.q.blur();}
+});
+document.addEventListener('click',e=>{if(!dom.shell.contains(e.target))closeDrop();});
+dom.drop.addEventListener('mousedown',e=>e.preventDefault());
+dom.clearBtn.addEventListener('click',()=>{
+  dom.q.value='';dom.clearBtn.style.display='none';closeDrop();resetTimer();clearGhost();
+  dom.relSec.style.display='none';dom.phraseSec.style.display='none';
+  dom.timing.classList.remove('show');dom.results.classList.remove('show');dom.q.focus();
+});
+dom.submitBtn.addEventListener('click',()=>{
+  const v=dom.q.value.trim();if(v)selectWord(v.toLowerCase());
+});
+
+/* ═══════════════════════════════
+   VOICE
+═══════════════════════════════ */
+dom.voiceBtn.addEventListener('click',()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){alert('Voice search requires Chrome or Edge.');return;}
+  const r=new SR();r.lang='en-US';r.interimResults=false;r.maxAlternatives=1;
+  dom.voiceBtn.classList.add('listen');r.start();
+  r.onresult=e=>{
+    const spoken=e.results[0][0].transcript.toLowerCase().replace(/[^a-z\s]/g,'').trim();
+    dom.q.value=spoken;dom.clearBtn.style.display='flex';startTimer();renderDrop(spoken);
+  };
+  r.onend=()=>dom.voiceBtn.classList.remove('listen');
+  r.onerror=r.onend;
+});
+
+/* ═══════════════════════════════
+   RELATED & PHRASES
+═══════════════════════════════ */
+function renderRelated(w){
+  const rel=RELATED_MAP[w]||[];
+  const catW=Object.keys(CAT_MAP).filter(k=>CAT_MAP[k]===catOf(w)&&k!==w).slice(0,5);
+  const all=[...rel,...catW].filter((v,i,a)=>a.indexOf(v)===i).slice(0,8);
+  if(!all.length){dom.relSec.style.display='none';return;}
+  dom.relFor.textContent=w;dom.relSec.style.display='';dom.relChips.innerHTML='';
+  all.forEach((r,i)=>{
+    const ch=document.createElement('button');ch.className='chip';ch.style.animationDelay=(i*35)+'ms';
+    ch.textContent=r;ch.onclick=()=>{dom.q.value=r;selectWord(r);};
+    dom.relChips.appendChild(ch);
+  });
+}
+function renderPhrase(w){
+  const ps=getPhrase(w);if(!ps.length){dom.phraseSec.style.display='none';return;}
+  dom.phraseSec.style.display='';dom.phraseChips.innerHTML='';
+  ps.forEach((p,i)=>{
+    const ch=document.createElement('button');ch.className='chip';ch.style.animationDelay=(i*35)+'ms';
+    ch.textContent=p;ch.onclick=()=>{dom.q.value=p;closeDrop();fetchWikiResults(p);};
+    dom.phraseChips.appendChild(ch);
+  });
+}
+
+/* ═══════════════════════════════
+   HISTORY
+═══════════════════════════════ */
+function addHistory(w){history=history.filter(h=>h!==w);history.unshift(w);if(history.length>15)history.pop();}
+function renderHistory(){
+  dom.histChips.innerHTML='';
+  dom.histEmpty.style.display=history.length?'none':'';
+  history.forEach((w,i)=>{
+    const ch=document.createElement('button');ch.className='chip';ch.style.animationDelay=(i*22)+'ms';
+    const n=(records[w]||{}).freq||0;
+    ch.innerHTML=`${esc(w)}${n>1?`<span class="chip-n">${n}×</span>`:''}`;
+    ch.onclick=()=>{dom.q.value=w;selectWord(w);};
+    dom.histChips.appendChild(ch);
+  });
+}
+$('clrHist').onclick=()=>{history=[];renderHistory();};
+
+/* ═══════════════════════════════
+   TRENDING
+═══════════════════════════════ */
+function renderTrending(){
+  const top=trending(10);dom.trendChips.innerHTML='';
+  dom.trendEmpty.style.display=top.length?'none':'';
+  top.forEach((r,i)=>{
+    const ch=document.createElement('button');ch.className='chip';ch.style.animationDelay=(i*22)+'ms';
+    ch.innerHTML=`${esc(r.word)}<span class="chip-n">${r.freq}×</span>`;
+    ch.onclick=()=>{dom.q.value=r.word;selectWord(r.word);};
+    dom.trendChips.appendChild(ch);
+  });
+}
+
+/* ═══════════════════════════════
+   ANALYTICS
+═══════════════════════════════ */
+function renderAnalytics(){
+  const total=Object.values(records).reduce((s,r)=>s+r.freq,0);
+  const unique=Object.values(records).filter(r=>r.freq>0).length;
+  const topW=Object.values(records).sort((a,b)=>b.freq-a.freq)[0];
+  const cats2={};Object.values(records).forEach(r=>{if(!cats2[r.cat])cats2[r.cat]=0;cats2[r.cat]+=r.freq;});
+  const topC=Object.entries(cats2).sort((a,b)=>b[1]-a[1])[0]||['—',0];
+  dom.agrid.innerHTML=[
+    [total,'Searches','Total events'],
+    [unique,'Unique Words','Searched'],
+    [Object.keys(records).length,'Index Size','In Trie'],
+    [topW?topW.word:'—','Top Word',topW?`${topW.freq}×`:'No data'],
+    [topC[0],'Top Category',`${topC[1]} searches`],
+    [history.length,'Session Queries','This session'],
+  ].map(([v,l,s],i)=>`<div class="acard" style="animation-delay:${i*55}ms"><div class="aval">${esc(String(v))}</div><div class="albl">${esc(l)}</div><div class="asub">${esc(s)}</div></div>`).join('');
+}
+
+/* ═══════════════════════════════
+   TABS
+═══════════════════════════════ */
+function setTab(btn,panel){
+  [['tHist','pHist'],['tTrend','pTrend'],['tStats','pStats']].forEach(([b,p])=>{
+    $(b).classList.toggle('on',b===btn);
+    $(p).classList.toggle('hide',p!==panel);
+  });
+  if(panel==='pStats')renderAnalytics();
+  if(panel==='pTrend')renderTrending();
+}
+$('tHist').onclick=()=>setTab('tHist','pHist');
+$('tTrend').onclick=()=>setTab('tTrend','pTrend');
+$('tStats').onclick=()=>setTab('tStats','pStats');
+
+/* ═══════════════════════════════
+   PARTICLE CANVAS
+═══════════════════════════════ */
+function initParticles(){
+  const canvas=$('particleCanvas'),ctx=canvas.getContext('2d');
+  let W,H,pts=[];
+  const resize=()=>{W=canvas.width=innerWidth;H=canvas.height=innerHeight;};
+  window.addEventListener('resize',resize);resize();
+  const N=Math.min(50,Math.floor(W*H/26000));
+  for(let i=0;i<N;i++)pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:1.2+Math.random()*1.8});
+  const isDark=()=>document.documentElement.getAttribute('data-theme')!=='light';
+  const draw=()=>{
+    ctx.clearRect(0,0,W,H);
+    const nc=isDark()?'rgba(91,159,255,.5)':'rgba(37,99,235,.25)';
+    const lc=isDark()?'rgba(91,159,255,.07)':'rgba(37,99,235,.05)';
+    for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+      const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
+      if(d<155){ctx.beginPath();ctx.strokeStyle=lc;ctx.globalAlpha=1-d/155;ctx.lineWidth=.55;ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.stroke();}
+    }
+    ctx.globalAlpha=1;
+    pts.forEach(p=>{ctx.beginPath();ctx.fillStyle=nc;ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;});
+    requestAnimationFrame(draw);
+  };
+  draw();
+}
+
+/* ═══════════════════════════════
+   HELPERS
+═══════════════════════════════ */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function hlWord(w,p){const e=esc(w);if(p&&e.toLowerCase().startsWith(p.toLowerCase()))return`<span class="hl">${e.slice(0,p.length)}</span>${e.slice(p.length)}`;return e;}
+
+/* ═══════════════════════════════
+   LOADER
+═══════════════════════════════ */
+const STEPS=[
+  {p:18,m:'Initializing neural index…'},
+  {p:38,m:'Loading Trie structure…'},
+  {p:58,m:'Mapping categories…'},
+  {p:76,m:'Connecting to Wikipedia API…'},
+  {p:90,m:'Warming up autocomplete…'},
+  {p:100,m:'Ready ✦'},
+];
+function runLoader(){
+  let i=0;const bar=$('ldrBar'),msg=$('ldrMsg');
+  const next=()=>{
+    if(i>=STEPS.length){done();return;}
+    const s=STEPS[i++];bar.style.width=s.p+'%';msg.textContent=s.m;
+    setTimeout(next,i===STEPS.length?500:220+Math.random()*150);
+  };
+  setTimeout(next,300);
+}
+function done(){
+  setTimeout(()=>{
+    $('loader').classList.add('out');
+    document.body.style.opacity='1';
+    $('topbar').classList.add('vis');
+    setTimeout(()=>{$('page').classList.add('vis');},80);
+    $('q').focus();
+    setTimeout(()=>$('loader').remove(),700);
+  },400);
+}
+
+/* ═══════════════════════════════
+   INIT
+═══════════════════════════════ */
+document.body.style.opacity='0';
+document.body.style.transition='opacity .5s';
+setTimeout(()=>{document.body.style.opacity='1';},100);
+runLoader();
+initParticles();
+renderHistory();
+renderAnalytics();
+</script>
+</body>
+</html>
